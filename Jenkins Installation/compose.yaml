@@ -22,3 +22,6 @@ services:
 
 volumes:
   jenkins_home:
+    name: jenkins-lab_jenkins_home
+    external: true
+    # Note: Setting name: jenkins-lab_jenkins_home with external: true guarantees Docker Compose will always attach to that exact volume regardless of which folder you run it from or what port you map.)
