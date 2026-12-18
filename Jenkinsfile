@@ -1,4 +1,4 @@
-/ Jenkins Pipeline başlangıcı.
+// Jenkins Pipeline başlangıcı.
 pipeline {
     agent any
     environment {
@@ -38,6 +38,15 @@ pipeline {
         }
     }
 }
+
+// 2. Dikkat Edilmesi Gereken Nokta: node:26-alpine İçinde wget Kullanımı
+
+// Deploy aşamasında çalıştırdığınız şu komut:
+// groovy
+// sh 'docker exec demo-app wget -qO- http://localhost:3000/health | grep UP'
+// Kodu dikkatli kullanın.
+// node:26-alpine imajında wget (BusyBox üzerinden) varsayılan olarak gelir; ancak grep UP ile wget çıktısını kontrol ederken bağlantı hatası olursa hata mesajını gizlediği (-q) için sorunun nedenini görmeniz zorlaşabilir. Bunun yerine wget --spider -q veya curl alternatiflerini bilmek faydalıdır, ancak mevcut hali Alpine imajında çalışacaktır.
+
 
 
 
