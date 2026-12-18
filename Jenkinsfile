@@ -1,3 +1,4 @@
+// Jenkins Pipeline başlangıcı.
 pipeline {
 agent any
 environment {
