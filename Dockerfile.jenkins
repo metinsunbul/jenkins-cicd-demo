@@ -20,3 +20,61 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 USER jenkins
+
+# Paylaştığınız bu Dockerfile (muhtemelen projenizdeki Dockerfile.jenkins dosyası), resmi Jenkins LTS imajı üzerine Docker CLI kurarak Jenkins'in kendi içinden Docker komutları çalıştırmasını (Docker-out-of-Docker / DooD) sağlayan oldukça temiz ve doğru yapılandırılmış bir dosyadır.
+
+# Genel Durum ve Teknik İnceleme
+
+# • Temel İmaj (FROM jenkins/jenkins:lts-jdk21): Güncel ve kararlı Java 21 destekli Jenkins LTS sürümünü kullanır.
+# • Yetki Yönetimi (USER root -> USER jenkins): Paket kurulumu için geçici olarak root kullanıcısına geçip, kurulum bittikten sonra güvenlik amacıyla tekrar jenkins kullanıcısına dönmeniz en iyi uygulamalara (best practices) uygundur.
+# • Docker Deposu ve CLI Kurulumu: https://docker.com üzerinden Debian tabanlı resmi GPG anahtarını ekleyip yalnızca docker-ce-cli ve docker-compose-plugin kurmanız imaj boyutunu gereksiz yere şişirmemek için doğru yaklaşımdır.
+# • Önbellek Temizliği: rm -rf /var/lib/apt/lists/* komutuyla APT önbelleğini temizleyerek imaj boyutunu küçültmüşsünüz.
+
+
+
+
+# Olası Hatalar ve Dikkat Edilmesi Gereken 2 Kritik Nokta
+
+# Bu Dockerfile derlenirken (build) büyük ihtimalle hata vermez; ancak çalıştırırken (runtime) sık karşılaşılan iki sorun vardır:
+
+# 1. permission denied (Docker Socket Yetki Hatası)
+
+# Jenkins konteynerini başlatırken ana makinedeki (host) /var/run/docker.sock dosyasını bağladığınızda, konteyner içindeki jenkins kullanıcısının bu sokete yazma yetkisi olmayabilir.
+# • Belirti: Jenkins pipeline çalışırken permission denied while trying to connect to the Docker daemon socket hatası alırsınız.
+# • Çözüm: Dockerfile içine ana makinedeki docker grubunun GID değerini (genellikle 999 veya 998) ekleyip jenkins kullanıcısını bu gruba dahil etmeniz gerekir:
+# dockerfile
+# # USER jenkins satırından hemen önce eklenebilir:
+# ARG DOCKER_GID=999
+# RUN groupadd -for -g ${DOCKER_GID} docker && usermod -aG docker jenkins
+
+
+
+
+#DİKKAT : imajın yeni hali- uyarıları dikkate al 
+
+# İyileştirilmiş Dockerfile.jenkins Önerisi
+
+# İki RUN katmanını birleştirip soket yetkisi desteğini ekleyerek dosyayı daha sağlam hale getirebilirsiniz:
+# dockerfile
+# FROM jenkins/jenkins:lts-jdk21
+
+# USER root
+
+# ARG DOCKER_GID=999
+
+# RUN apt-get update && \
+#     apt-get install -y --no-install-recommends ca-certificates curl && \
+#     install -m 0755 -d /etc/apt/keyrings && \
+#     curl -fsSL --retry 3 "https://docker.com" -o /etc/apt/keyrings/docker.asc && \
+#     chmod a+r /etc/apt/keyrings/docker.asc && \
+#     echo \
+#       "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://docker.com \
+#       $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+#       tee /etc/apt/sources.list.d/docker.list > /dev/null && \
+#     apt-get update && \
+#     apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin && \
+#     groupadd -for -g ${DOCKER_GID} docker && \
+#     usermod -aG docker jenkins && \
+#     rm -rf /var/lib/apt/lists/*
+
+# USER jenkins
